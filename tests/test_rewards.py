@@ -9,7 +9,7 @@ def test_create_and_claim_digital_reward(db, sample_customer):
 
     reward = create_reward(
         db=db,
-        title="Test $10 Coupon",
+        title="Test ₹100 Coupon",
         description="Instant promo voucher",
         reward_type="digital",
         cost_points=100,

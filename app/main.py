@@ -24,16 +24,16 @@ async def lifespan(app: FastAPI):
         if reward_count == 0:
             rewards_to_seed = [
                 Reward(
-                    title="$10 Digital Discount Voucher",
-                    description="Redeem immediately for an online promotional code applicable at checkout.",
+                    title="₹100 Digital Discount Voucher",
+                    description="Redeem immediately for an online ₹100 promotional code applicable at checkout.",
                     reward_type="digital",
                     cost_points=100,
                     stock=50,
                     is_active=True
                 ),
                 Reward(
-                    title="$25 Digital Store Gift Card",
-                    description="Instant $25 gift card valid on all factory store merchandise.",
+                    title="₹250 Digital Store Gift Card",
+                    description="Instant ₹250 gift card valid on all factory store merchandise.",
                     reward_type="digital",
                     cost_points=250,
                     stock=25,
