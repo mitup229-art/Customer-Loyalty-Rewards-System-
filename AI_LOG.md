@@ -93,5 +93,19 @@ This log documents the collaborative engineering process between the developer a
 
 ---
 
+### Entry 6: PowerShell Shell-Interpolation Glitch in Database Migration
+- **Date:** Phase 6
+- **Prompt:**
+  > *"Change reward denominations from dollars to Indian Rupees (₹)."*
+- **AI Suggestion:**
+  The AI attempted an in-line PowerShell one-liner `python -c "... .replace('$10', '₹100').replace('$25', '₹250') ..."` to migrate the database values.
+- **Developer Review & Correction (Mistake Case 5):**
+  - **Issue Identified:**
+    In Windows PowerShell, `$10` and `$25` within double quotes are evaluated as shell environment variables. Since `$10` was undeclared, PowerShell expanded it to an empty string `""`. Consequently, Python executed `.replace("", "₹250")`, which inserted `"₹250"` between every single character of the reward titles and descriptions (e.g. `₹250D₹250i₹250g₹250i₹250t₹250a₹250l...`), causing the text in the browser UI to glitch with repeated currency strings.
+  - **How It Was Corrected:**
+    The developer identified the glitch in the live UI, explained the PowerShell escaping failure, created an isolated script without shell interpolation (`reset_rewards`), sanitized the database tables, and re-seeded clean UTF-8 Rupee records.
+
+---
+
 ### Summary of AI Collaboration & Governance
 Throughout the project, AI was utilized as an accelerator for boilerplate code, HTML templating, and test scaffolding. However, every cryptographic decision, concurrency pattern, schema constraint, and error condition was critically inspected, tested, and corrected by the developer to ensure a sound, defensible software architecture.
