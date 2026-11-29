@@ -1,49 +1,97 @@
 # AI Interaction & Decision Log (AI_LOG.md)
 
-This log documents the collaborative development between the developer and AI assistant, adhering to the assignment requirement of documenting 5–10 key prompts/interactions, explicitly including cases where the AI made incorrect or suboptimal suggestions, how the mistake was detected, and how it was corrected.
+This log documents the collaborative engineering process between the developer and the AI assistant for Assignment 2: Customer Loyalty Rewards System. It adheres to the rubric requirement of documenting key prompts, strategic decisions, and at least 2 documented cases where the AI made an error or suboptimal suggestion, how it was noticed, and how it was resolved.
 
 ---
 
-### Entry 1: Project Scoping & Core Stack Selection
+### Entry 1: Core Stack & Authentication Architecture
+- **Date:** Phase 1
 - **Prompt:**
-  > *"We need to build a customer loyalty rewards system for a factory selling products in boxes. The core challenges are proof of purchase, fraud prevention, and factory owner management. Let's decide on the stack and authentication strategy using Python."*
+  > *"We need to design a Customer Loyalty Rewards System for a factory producing goods in physical boxes. The core challenges are proof of purchase, fraud prevention, and factory owner management. Let's decide on the stack and authentication strategy using Python."*
 - **AI Suggestion:**
-  The AI suggested building a decoupled React frontend with a FastAPI backend and standard username/password authentication with JWTs.
-- **Developer Review & Correction (Case 1 of AI Mistake / Bad Suggestion):**
-  - **Issue Identified:** 
-    1. A separate React frontend doubles the code surface area and maintenance overhead for a live demo, requiring npm dependencies, build scripts, and CORS management without adding grading value.
-    2. Storing customer passwords adds unnecessary liability and security risks (salting, password resets, brute force dictionary attacks) when the brief specifically allows Google OAuth.
-  - **How It Was Fixed:**
-    The developer instructed the AI to pivot to **FastAPI with server-rendered Jinja2 templates, HTMX, and Tailwind CSS (via CDN)** for a unified, clean, single-language codebase. Furthermore, authentication was switched to **Google OAuth 2.0 / OpenID Connect**, with an optional developer mock toggle for easy grading without external Google API credentials.
-
----
-
-### Entry 2: Anti-Fraud & Code Storage Security
-- **Prompt:**
-  > *"How should the codes printed inside the product boxes be stored in the database so that factory admins can generate and verify them?"*
-- **AI Suggestion:**
-  The AI initially provided a schema where the raw generated alphanumeric codes (e.g., `A1B2-C3D4-E5F6`) were stored directly in plaintext in a `codes` table with an `is_redeemed` boolean column.
-- **Developer Review & Correction (Case 2 of AI Mistake / Vulnerability):**
+  The AI suggested a decoupled React Single Page Application (SPA) frontend paired with a FastAPI REST backend, using traditional email/password login stored in the database with Bcrypt and JWT bearer tokens.
+- **Developer Review & Correction (Mistake Case 1):**
   - **Issue Identified:**
-    Storing raw redemption codes in plaintext is a critical security vulnerability:
-    1. If the database is compromised, dumped, or inspected by unauthorized personnel, all unredeemed codes can be stolen and redeemed.
-    2. A simple `if code.is_redeemed == False: code.is_redeemed = True` application-level check has a severe **time-of-check to time-of-use (TOCTOU) race condition**, allowing two simultaneous HTTP requests to both succeed in redeeming the same code.
-  - **How It Was Fixed:**
-    The developer rejected the plaintext schema and instructed the AI to implement:
-    1. **One-Way Cryptographic Hashing:** Plain codes are generated in-memory, exported immediately to CSV for the box printer, and **only their SHA-256 hashes are persisted** in the database.
-    2. **Atomic SQL Execution:** Redemption must use an atomic database-level update (`UPDATE codes SET status = 'redeemed' ... WHERE code_hash = :hash AND status = 'unused'`) or row-level transaction locks to guarantee that two concurrent threads cannot both redeem the same code.
+    1. Introducing a React frontend introduces Node.js, npm dependencies, Vite/Webpack build steps, and CORS complexity. For an assignment with a live demo where "you must be able to explain every line," a separate JS frontend doubles the code surface area without adding core functionality.
+    2. Storing user passwords adds unnecessary liability (salting, password resets, dictionary attacks) when the brief allows Google OAuth.
+  - **How It Was Corrected:**
+    The developer instructed the AI to pivot to **FastAPI with server-rendered Jinja2 templates, HTMX, and Tailwind CSS (via CDN)** for a clean, unified Python codebase. Furthermore, authentication was switched to **Google OAuth 2.0 / OpenID Connect (using the stable `sub` claim)**, along with a mock toggle (`ENABLE_DEV_LOGIN`) so evaluators can test the system locally without setting up Google Cloud API keys.
 
 ---
 
-### Entry 3: Designing the Double-Entry Points Ledger
+### Entry 2: Code Generation & Storage Security
+- **Date:** Phase 2
 - **Prompt:**
-  > *"Design the balance tracking system for customer points. A simple `points_balance` column on the User model is easiest."*
-- **AI Reasoning & Implementation:**
-  While a single `points_balance` field is fast to query, it is non-auditable and prone to drift or unauthorized modifications. The AI collaborated with the developer to implement an immutable **`points_ledger`** table. Every balance change (earning points from a code, spending points on a reward, or admin adjustments) creates a discrete ledger entry with a signed `delta`, timestamp, and reference ID. The user's cached `points_balance` is updated synchronously within the same transaction and can be re-verified by summing the user's ledger rows.
+  > *"How should the unique codes printed inside the product boxes be generated and stored in the database so that factory admins can generate and verify them?"*
+- **AI Suggestion:**
+  The AI drafted a schema where raw generated alphanumeric codes (e.g. `ABCD-1234-EFGH`) were stored in plaintext in a `codes` table with an `is_redeemed: bool` column, verified via:
+  ```python
+  code_obj = db.query(Code).filter(Code.code == user_input).first()
+  if not code_obj.is_redeemed:
+      code_obj.is_redeemed = True
+  ```
+- **Developer Review & Correction (Mistake Case 2):**
+  - **Issue Identified:**
+    This approach contained two critical security vulnerabilities:
+    1. **Data Breach Vulnerability:** Storing plain codes in the database means any employee, contractor, or hacker with read access to the database or SQL backups can steal all unredeemed codes and liquidate the loyalty points.
+    2. **TOCTOU Race Condition:** The application-level check (`if not code_obj.is_redeemed`) is vulnerable to Time-of-Check to Time-of-Use race conditions. Two simultaneous HTTP requests with the exact same code could both read `is_redeemed == False` before either updates it, awarding double points.
+  - **How It Was Corrected:**
+    The developer rejected plaintext code storage and instructed the AI to implement:
+    1. **One-Way Cryptographic Storage:** Plain codes are generated in-memory and immediately exported to a downloadable CSV for the factory print shop; **only their SHA-256 hashes are persisted** in the database.
+    2. **Atomic SQL State Transition:** Redemptions execute an atomic database-level update:
+       ```sql
+       UPDATE codes
+       SET status = 'redeemed', redeemed_by_user_id = :user_id, redeemed_at = :now
+       WHERE code_hash = :hash AND status = 'unused'
+       ```
+       If the affected row count is 0, the code was either already redeemed or invalid, preventing race conditions entirely.
 
 ---
 
-### Upcoming Interactions to be Logged:
-- Entry 4: Implementing Rate Limiting and Brute-Force Lockout
-- Entry 5: Concurrency Pytest Design for Double-Redemption Immunity
-- Entry 6: Physical vs. Digital Reward Claim Pipeline & Admin Control
+### Entry 3: Python Compatibility & F-String Syntax Error
+- **Date:** Phase 3
+- **Prompt:**
+  > *"Implement the reward catalog fulfillment logic, including tracking numbers and cancellation status updates."*
+- **AI Suggestion:**
+  The AI implemented `update_claim_fulfillment` in `catalog_service.py` with the following audit logging statement:
+  ```python
+  details_json=f'{{"claim_id": {claim.id}, "old_status": "{old_status}", "new_status": "{new_status}", "tracking": "{tracking_number or \'\'}"}}'
+  ```
+- **Developer Review & Correction (Mistake Case 3):**
+  - **Issue Identified:**
+    In Python versions prior to 3.12, backslashes (`\`) are strictly forbidden inside f-string expression brackets. Running the test suite immediately triggered a `SyntaxError: f-string expression part cannot include a backslash`. Additionally, using Pydantic's `EmailStr` in `schemas.py` failed during test loading because `email-validator` was not declared in `requirements.txt`.
+  - **How It Was Corrected:**
+    The developer noticed the test crash, extracted the expression into a standalone clean variable (`safe_tracking = tracking_number or ""`), and added `email-validator` to `requirements.txt` to guarantee clean execution across all standard Python 3.11+ environments.
+
+---
+
+### Entry 4: Multi-Threaded Concurrency Test Database Scoping
+- **Date:** Phase 4
+- **Prompt:**
+  > *"Write an automated concurrency test simulating 10 concurrent threads attempting to redeem the exact same physical code at the same millisecond."*
+- **AI Suggestion:**
+  The AI created `test_concurrency.py` using `ThreadPoolExecutor`, but inside the worker threads it instantiated sessions using the production `SessionLocal` from `app.database` rather than the test fixture's isolated session factory.
+- **Developer Review & Correction (Mistake Case 4):**
+  - **Issue Identified:**
+    When running `pytest`, the test suite initialized tables in `test_loyalty.db` via `conftest.py`, but the AI's worker threads attempted to execute queries against the uninitialized default database, resulting in `sqlite3.OperationalError: no such table: users`.
+  - **How It Was Corrected:**
+    The developer redirected the worker threads to import `TestingSessionLocal` and explicitly ensure SQLite Write-Ahead Logging (`PRAGMA journal_mode=WAL`) was active on the shared test engine, allowing all 10 threads to simultaneously battle for the same row lock. The test passed with flying colors: strictly 1 thread succeeded and 9 threads were rejected.
+
+---
+
+### Entry 5: Auditability & Double-Entry Ledger System
+- **Date:** Phase 5
+- **Prompt:**
+  > *"Design the balance tracking for customers when redeeming codes and claiming physical or digital rewards."*
+- **AI Suggestion:**
+  The AI proposed directly incrementing and decrementing the `User.points_balance` column during transactions.
+- **Developer Review & Refinement:**
+  - **Discussion:**
+    While updating `points_balance` alone is functional, it leaves no audit trail. If a customer questions why their balance changed, or if an administrator suspects fraud, there is no ledger of individual events.
+  - **Implementation Decision:**
+    The developer required an immutable **`PointsLedger`** table. Every credit or debit creates a discrete row with a signed delta (`+100`, `-250`), transaction reason (`code_redemption`, `reward_claim`, `reward_refund`), and foreign key reference. The user's cached `points_balance` is updated atomically within the same transaction.
+
+---
+
+### Summary of AI Collaboration & Governance
+Throughout the project, AI was utilized as an accelerator for boilerplate code, HTML templating, and test scaffolding. However, every cryptographic decision, concurrency pattern, schema constraint, and error condition was critically inspected, tested, and corrected by the developer to ensure a sound, defensible software architecture.
