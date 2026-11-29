@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Redeem Box Code - Factory Rewards{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+
+    <!-- Header Card -->
+    <div class="text-center space-y-2">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 shadow-inner">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+            </svg>
+        </div>
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight">Redeem Product Box Code</h1>
+        <p class="text-xs text-slate-500 max-w-sm mx-auto">Scratch the silver panel or check inside your physical packaging for your unique single-use code.</p>
+    </div>
+
+    <!-- Alert / Result Message -->
+    {% if result %}
+        {% if result.success %}
+        <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm space-y-2 animate-fade-in">
+            <div class="flex items-center space-x-2 font-bold text-sm text-emerald-800">
+                <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <span>{{ result.message }}</span>
+            </div>
+            <div class="text-xs text-emerald-700 grid grid-cols-2 gap-2 pt-2 border-t border-emerald-100">
+                <div>Product: <span class="font-semibold">{{ result.product_name }}</span></div>
+                <div>Points Earned: <span class="font-bold text-emerald-900">+{{ result.points_awarded }} pts</span></div>
+                <div>Batch: <span class="font-mono">{{ result.batch_number }}</span></div>
+                <div>New Balance: <span class="font-extrabold text-emerald-900">{{ result.new_balance }} pts</span></div>
+            </div>
+            <div class="pt-3">
+                <a href="/customer/catalog" class="inline-block text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-3 rounded-lg shadow-sm transition">
+                    Browse Catalog with your {{ result.new_balance }} points &rarr;
+                </a>
+            </div>
+        </div>
+        {% else %}
+        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 shadow-sm flex items-start space-x-3">
+            <svg class="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+            <div class="text-xs space-y-1">
+                <span class="font-bold text-red-800">Redemption Failed</span>
+                <p class="text-red-700">{{ result.message }}</p>
+            </div>
+        </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Code Form -->
+    <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+        <form action="/customer/redeem" method="POST" class="space-y-4">
+            <div>
+                <label for="code" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                    Enter Packaging Code
+                </label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="code" 
+                        name="code" 
+                        value="{{ prefilled_code }}"
+                        placeholder="e.g. WX9K-87TQ-2M4V" 
+                        required 
+                        autocomplete="off"
+                        autofocus
+                        class="w-full px-4 py-3.5 border border-slate-300 rounded-xl uppercase font-mono tracking-widest text-center text-lg font-bold text-slate-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 shadow-inner"
+                    >
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1.5 text-center">Format: 12 alphanumeric characters (hyphens optional)</p>
+            </div>
+
+            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                <span>Verify Code & Claim Points</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        </form>
+
+        <!-- Fraud & Security Protection Banner -->
+        <div class="pt-4 border-t border-slate-100 space-y-2">
+            <div class="flex items-center space-x-2 text-[11px] font-semibold text-slate-600">
+                <svg class="w-4 h-4 text-brand-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                <span>Cryptographic & Anti-Brute-Force Guarantees:</span>
+            </div>
+            <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+                <li>Plain codes are never stored in the database (stored as SHA-256 hashes).</li>
+                <li>Single-use atomic locks prevent simultaneous double-redemptions.</li>
+                <li>Account lockout triggered after 5 consecutive failed attempts.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Back to Dashboard -->
+    <div class="text-center">
+        <a href="/customer/dashboard" class="text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+            &larr; Return to Dashboard
+        </a>
+    </div>
+
+</div>
+{% endblock %}

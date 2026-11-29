@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Points History & Claims - Factory Rewards{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="pb-4 border-b border-slate-200">
+        <h1 class="text-3xl font-black text-slate-900 tracking-tight">Points & Reward History</h1>
+        <p class="text-xs text-slate-500 mt-1">Review your auditable points ledger and track the fulfillment status of your reward claims.</p>
+    </div>
+
+    <!-- Double-entry Points Ledger Table -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-900">Points Ledger Audit Log</h2>
+            <span class="text-xs text-slate-400">Chronological transaction record</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase tracking-wider font-semibold">
+                        <th class="pb-3 px-3">Date & Time</th>
+                        <th class="pb-3 px-3">Transaction Reason</th>
+                        <th class="pb-3 px-3">Reference</th>
+                        <th class="pb-3 px-3 text-right">Points Delta</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in ledger %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 text-slate-500 font-mono">{{ row.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td class="py-3 px-3 font-semibold text-slate-800 capitalize">{{ row.reason.replace('_', ' ') }}</td>
+                        <td class="py-3 px-3 text-slate-400 font-mono">{{ row.reference_id or 'N/A' }}</td>
+                        <td class="py-3 px-3 text-right font-mono font-bold {% if row.delta > 0 %}text-emerald-600{% else %}text-red-500{% endif %}">
+                            {% if row.delta > 0 %}+{% endif %}{{ row.delta }} pts
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-slate-400">No transactions recorded.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Reward Claims Status Table -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-900">Your Reward Claims</h2>
+            <span class="text-xs text-slate-400">Physical and digital fulfillments</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase tracking-wider font-semibold">
+                        <th class="pb-3 px-3">Claim ID</th>
+                        <th class="pb-3 px-3">Reward Item</th>
+                        <th class="pb-3 px-3">Points Spent</th>
+                        <th class="pb-3 px-3">Details / Voucher</th>
+                        <th class="pb-3 px-3">Status</th>
+                        <th class="pb-3 px-3">Date Claimed</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for claim in claims %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 font-mono font-bold text-slate-600">#{{ claim.id }}</td>
+                        <td class="py-3 px-3 font-bold text-slate-900">{{ claim.reward.title if claim.reward else 'Reward' }}</td>
+                        <td class="py-3 px-3 font-mono text-slate-700">{{ claim.points_spent }} pts</td>
+                        <td class="py-3 px-3">
+                            {% if claim.digital_code %}
+                                <span class="bg-indigo-50 border border-indigo-200 text-indigo-900 font-mono font-bold px-2 py-1 rounded select-all">{{ claim.digital_code }}</span>
+                            {% elif claim.tracking_number %}
+                                <span class="text-slate-600">Tracking: <span class="font-mono font-bold">{{ claim.tracking_number }}</span></span>
+                            {% else %}
+                                <span class="text-slate-400 truncate max-w-xs block">{{ claim.shipping_address or 'Standard delivery' }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="px-2.5 py-1 rounded-full font-bold uppercase text-[10px] 
+                                {% if claim.status == 'fulfilled' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                                {% elif claim.status == 'shipped' %}bg-blue-50 text-blue-700 border border-blue-200
+                                {% elif claim.status == 'cancelled' %}bg-red-50 text-red-700 border border-red-200
+                                {% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
+                                {{ claim.status }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-slate-400">{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-slate-400">You have not claimed any rewards yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Rewards Catalog - Factory Rewards{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Header & Balance Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">Rewards Catalog</h1>
+            <p class="text-xs text-slate-500 mt-1">Redeem your accumulated box points for digital gift cards and exclusive factory merchandise.</p>
+        </div>
+        <div class="bg-white border border-slate-200 px-5 py-3 rounded-2xl flex items-center space-x-4 shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Available Balance:</span>
+            <span class="text-xl font-extrabold text-brand-600">{{ user.points_balance }} <span class="text-xs font-semibold text-slate-500">pts</span></span>
+        </div>
+    </div>
+
+    <!-- Claim Alert / Message -->
+    {% if claim_result %}
+        {% if claim_result.success %}
+        <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-sm space-y-2">
+            <div class="flex items-center space-x-2 font-bold text-sm text-emerald-800">
+                <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <span>{{ claim_result.message }}</span>
+            </div>
+            {% if claim_result.digital_code %}
+            <div class="bg-white p-3 rounded-xl border border-emerald-200 font-mono text-center text-emerald-950 font-black text-lg tracking-widest select-all">
+                {{ claim_result.digital_code }}
+            </div>
+            <p class="text-[11px] text-emerald-700 text-center">Save this voucher code to apply at retail checkout!</p>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 shadow-sm flex items-start space-x-3">
+            <svg class="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+            <div class="text-xs">
+                <span class="font-bold text-red-800">Claim Error</span>
+                <p class="text-red-700 mt-0.5">{{ claim_result.message }}</p>
+            </div>
+        </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Reward Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for r in rewards %}
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between relative overflow-hidden">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full {% if r.reward_type == 'digital' %}bg-indigo-50 text-indigo-700 border border-indigo-100{% else %}bg-amber-50 text-amber-700 border border-amber-100{% endif %}">
+                        {% if r.reward_type == 'digital' %}⚡ Instant Digital{% else %}📦 Physical Merchandise{% endif %}
+                    </span>
+                    <span class="text-xs font-medium {% if r.stock > 0 %}text-slate-500{% else %}text-red-500 font-bold{% endif %}">
+                        {{ r.stock }} in stock
+                    </span>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-900">{{ r.title }}</h3>
+                <p class="text-xs text-slate-500 mt-2 leading-relaxed">{{ r.description }}</p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-semibold text-slate-400">Required Points</span>
+                    <span class="text-xl font-black text-brand-600">{{ r.cost_points }} <span class="text-xs font-medium text-slate-400">pts</span></span>
+                </div>
+
+                {% if r.stock <= 0 %}
+                    <button disabled class="w-full py-2.5 px-4 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold cursor-not-allowed">
+                        Out of Stock
+                    </button>
+                {% elif user.points_balance < r.cost_points %}
+                    <button disabled class="w-full py-2.5 px-4 bg-slate-100 text-slate-400 rounded-xl text-xs font-semibold cursor-not-allowed">
+                        Need {{ r.cost_points - user.points_balance }} more points
+                    </button>
+                {% else %}
+                    {% if r.reward_type == 'physical' %}
+                    <!-- Physical Reward requires shipping address form -->
+                    <form action="/customer/claim/{{ r.id }}" method="POST" class="space-y-3">
+                        <div>
+                            <input 
+                                type="text" 
+                                name="shipping_address" 
+                                placeholder="Enter full shipping delivery address..." 
+                                required
+                                class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            >
+                        </div>
+                        <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            Claim Physical Reward
+                        </button>
+                    </form>
+                    {% else %}
+                    <!-- Instant Digital Claim Form -->
+                    <form action="/customer/claim/{{ r.id }}" method="POST">
+                        <button type="submit" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            Claim Instant Voucher
+                        </button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="col-span-3 text-center py-12 bg-white rounded-3xl border border-dashed border-slate-300">
+            <p class="text-sm text-slate-400">No active rewards in catalog. The factory owner can create rewards in the admin panel.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

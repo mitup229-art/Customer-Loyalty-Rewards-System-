@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Code Batches - Factory Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">Product Packaging Code Batches</h1>
+            <p class="text-xs text-slate-500 mt-1">Generate high-entropy unique codes for box packaging and export CSV for the factory print shop.</p>
+        </div>
+    </div>
+
+    <!-- Batch Generation Success Modal / Banner -->
+    {% if created_batch and csv_data %}
+    <div class="bg-emerald-50 border border-emerald-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <div class="inline-flex items-center space-x-2 text-emerald-800 font-black text-lg">
+                    <svg class="w-6 h-6 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    <span>Batch Generated: {{ created_batch.batch_number }}</span>
+                </div>
+                <p class="text-xs text-emerald-700 mt-1">
+                    {{ created_batch.total_codes }} codes generated for <strong>{{ created_batch.product_name }}</strong> ({{ created_batch.points_value }} pts each).
+                </p>
+            </div>
+            <div>
+                <!-- Download CSV Link with data URI -->
+                <a 
+                    download="{{ created_batch.batch_number }}.csv" 
+                    href="data:text/csv;charset=utf-8,{{ csv_data | urlencode }}"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-5 py-3 rounded-xl shadow-md transition inline-flex items-center space-x-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    <span>Download Print Shop CSV</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Sample preview of generated codes -->
+        {% if batch_sample_codes %}
+        <div class="bg-white/80 backdrop-blur rounded-2xl p-4 border border-emerald-200/60">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-900 block mb-2">Sample Codes Preview (First 10 of {{ created_batch.total_codes }}):</span>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs">
+                {% for item in batch_sample_codes %}
+                <div class="p-2 bg-emerald-100/50 rounded-lg text-emerald-950 font-bold text-center border border-emerald-200">
+                    {{ item.code }}
+                </div>
+                {% endfor %}
+            </div>
+            <p class="text-[11px] text-emerald-700 mt-2 font-medium">
+                *Plaintext codes exist only in this export. Only SHA-256 hashes are persisted in the database.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Create Batch Form Card -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Create New Production Batch</h2>
+        <form action="/admin/batches/create" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Product Name</label>
+                <input 
+                    type="text" 
+                    name="product_name" 
+                    placeholder="e.g. Standard Tool Box A" 
+                    required 
+                    class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                >
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Points Value per Box</label>
+                <input 
+                    type="number" 
+                    name="points_value" 
+                    value="100" 
+                    min="10" 
+                    max="10000" 
+                    required 
+                    class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                >
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Number of Boxes (Quantity)</label>
+                <input 
+                    type="number" 
+                    name="quantity" 
+                    value="25" 
+                    min="1" 
+                    max="10000" 
+                    required 
+                    class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                >
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow transition">
+                    Generate Batch & CSV
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Batches Table -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">All Production Batches</h2>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase font-semibold">
+                        <th class="pb-3 px-3">Batch Number</th>
+                        <th class="pb-3 px-3">Product</th>
+                        <th class="pb-3 px-3">Points/Box</th>
+                        <th class="pb-3 px-3">Redeemed / Total</th>
+                        <th class="pb-3 px-3">Status</th>
+                        <th class="pb-3 px-3">Created</th>
+                        <th class="pb-3 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for b in batches %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 font-mono font-bold text-slate-900">{{ b.batch_number }}</td>
+                        <td class="py-3 px-3 font-semibold text-slate-800">{{ b.product_name }}</td>
+                        <td class="py-3 px-3 font-mono text-brand-600 font-bold">{{ b.points_value }} pts</td>
+                        <td class="py-3 px-3 font-mono">{{ b.redeemed_count }} / {{ b.total_codes }}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {% if b.status == 'active' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-red-50 text-red-700 border border-red-200{% endif %}">
+                                {{ b.status }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-slate-400 font-mono">{{ b.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="py-3 px-3 text-right">
+                            {% if b.status == 'active' %}
+                            <form action="/admin/batches/{{ b.id }}/void" method="POST" onsubmit="return confirm('Are you sure you want to void this entire batch? Unredeemed codes in this batch will be invalidated immediately.');" class="inline">
+                                <button type="submit" class="text-xs text-red-600 hover:text-red-800 font-bold border border-red-200 hover:border-red-400 px-2.5 py-1 rounded-lg transition">
+                                    Void Batch
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-slate-400 font-semibold text-[11px]">Voided</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">No code batches created yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

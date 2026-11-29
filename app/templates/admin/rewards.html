@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Rewards Catalog - Factory Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="pb-6 border-b border-slate-200">
+        <h1 class="text-3xl font-black text-slate-900 tracking-tight">Reward Catalog Management</h1>
+        <p class="text-xs text-slate-500 mt-1">Configure digital promo codes and physical merchandise for customers to redeem.</p>
+    </div>
+
+    <!-- Create Reward Form -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Add New Reward to Catalog</h2>
+        <form action="/admin/rewards/create" method="POST" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Reward Title</label>
+                    <input 
+                        type="text" 
+                        name="title" 
+                        placeholder="e.g. $25 Factory Direct Voucher" 
+                        required 
+                        class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Reward Type</label>
+                    <select name="reward_type" class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white">
+                        <option value="digital">Digital (Instant Voucher / Promo Code)</option>
+                        <option value="physical">Physical Merchandise (Requires Shipping)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Points Cost</label>
+                    <input 
+                        type="number" 
+                        name="cost_points" 
+                        value="200" 
+                        min="1" 
+                        required 
+                        class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Stock Quantity</label>
+                    <input 
+                        type="number" 
+                        name="stock" 
+                        value="50" 
+                        min="0" 
+                        required 
+                        class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    >
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Description</label>
+                <textarea 
+                    name="description" 
+                    rows="2" 
+                    placeholder="Enter reward details or terms..." 
+                    class="w-full text-xs px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                ></textarea>
+            </div>
+
+            <div>
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs py-2.5 px-6 rounded-xl shadow transition">
+                    Save Reward to Catalog
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Rewards List Table -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">Current Catalog Items</h2>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase font-semibold">
+                        <th class="pb-3 px-3">ID</th>
+                        <th class="pb-3 px-3">Title</th>
+                        <th class="pb-3 px-3">Type</th>
+                        <th class="pb-3 px-3">Points Cost</th>
+                        <th class="pb-3 px-3">Stock Remaining</th>
+                        <th class="pb-3 px-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in rewards %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 font-mono font-bold text-slate-400">#{{ r.id }}</td>
+                        <td class="py-3 px-3 font-bold text-slate-900">{{ r.title }}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {% if r.reward_type == 'digital' %}bg-indigo-50 text-indigo-700 border border-indigo-200{% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
+                                {{ r.reward_type }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 font-mono font-bold text-brand-600">{{ r.cost_points }} pts</td>
+                        <td class="py-3 px-3 font-mono font-semibold">{{ r.stock }}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {% if r.is_active and r.stock > 0 %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-500{% endif %}">
+                                {% if r.stock <= 0 %}Out of stock{% elif r.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400">No rewards added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Fulfillment & Claims - Factory Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
+        <div>
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight">Reward Fulfillment Pipeline</h1>
+            <p class="text-xs text-slate-500 mt-1">Process customer claims, dispatch physical packages, and enter parcel tracking numbers.</p>
+        </div>
+        <!-- Status Filter Tabs -->
+        <div class="flex items-center space-x-2 text-xs">
+            <a href="/admin/claims" class="px-3 py-1.5 rounded-lg font-semibold {% if current_filter == 'all' %}bg-slate-900 text-white{% else %}bg-white border border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">
+                All Claims
+            </a>
+            <a href="/admin/claims?status_filter=pending" class="px-3 py-1.5 rounded-lg font-semibold {% if current_filter == 'pending' %}bg-amber-600 text-white{% else %}bg-white border border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">
+                Pending Shipments
+            </a>
+            <a href="/admin/claims?status_filter=shipped" class="px-3 py-1.5 rounded-lg font-semibold {% if current_filter == 'shipped' %}bg-blue-600 text-white{% else %}bg-white border border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">
+                Dispatched
+            </a>
+            <a href="/admin/claims?status_filter=fulfilled" class="px-3 py-1.5 rounded-lg font-semibold {% if current_filter == 'fulfilled' %}bg-emerald-600 text-white{% else %}bg-white border border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">
+                Fulfilled
+            </a>
+        </div>
+    </div>
+
+    <!-- Claims Table -->
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-900">Customer Claim Records</h2>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 uppercase font-semibold">
+                        <th class="pb-3 px-3">Claim ID</th>
+                        <th class="pb-3 px-3">Customer</th>
+                        <th class="pb-3 px-3">Reward Item</th>
+                        <th class="pb-3 px-3">Type / Points</th>
+                        <th class="pb-3 px-3">Shipping / Voucher</th>
+                        <th class="pb-3 px-3">Current Status</th>
+                        <th class="pb-3 px-3 text-right">Update Fulfillment</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in claims %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 font-mono font-bold text-slate-400">#{{ c.id }}</td>
+                        <td class="py-3 px-3 font-medium text-slate-900">
+                            <div>{{ c.user.name or 'Customer' }}</div>
+                            <div class="text-[10px] text-slate-400">{{ c.user.email }}</div>
+                        </td>
+                        <td class="py-3 px-3 font-bold text-slate-800">{{ c.reward.title if c.reward else 'Reward' }}</td>
+                        <td class="py-3 px-3">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded {% if c.reward and c.reward.reward_type == 'digital' %}bg-indigo-50 text-indigo-700{% else %}bg-amber-50 text-amber-700{% endif %}">
+                                {{ c.reward.reward_type if c.reward else 'N/A' }}
+                            </span>
+                            <div class="font-mono text-slate-500 mt-0.5">{{ c.points_spent }} pts</div>
+                        </td>
+                        <td class="py-3 px-3 max-w-xs">
+                            {% if c.digital_code %}
+                                <span class="bg-slate-100 font-mono font-bold px-2 py-1 rounded text-slate-800">{{ c.digital_code }}</span>
+                            {% elif c.shipping_address %}
+                                <span class="text-slate-700 line-clamp-2">{{ c.shipping_address }}</span>
+                                {% if c.tracking_number %}
+                                <div class="text-[10px] text-blue-600 font-mono font-bold mt-1">Tracking: {{ c.tracking_number }}</div>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-slate-400">Standard</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="px-2.5 py-1 rounded-full font-bold uppercase text-[10px] 
+                                {% if c.status == 'fulfilled' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                                {% elif c.status == 'shipped' %}bg-blue-50 text-blue-700 border border-blue-200
+                                {% elif c.status == 'cancelled' %}bg-red-50 text-red-700 border border-red-200
+                                {% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
+                                {{ c.status }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                            <form action="/admin/claims/{{ c.id }}/update" method="POST" class="inline-flex items-center space-x-1.5">
+                                <select name="new_status" class="text-[11px] py-1 px-2 border border-slate-300 rounded-lg bg-white">
+                                    <option value="pending" {% if c.status == 'pending' %}selected{% endif %}>Pending</option>
+                                    <option value="shipped" {% if c.status == 'shipped' %}selected{% endif %}>Shipped</option>
+                                    <option value="fulfilled" {% if c.status == 'fulfilled' %}selected{% endif %}>Fulfilled</option>
+                                    <option value="cancelled" {% if c.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                                </select>
+                                {% if c.reward and c.reward.reward_type == 'physical' %}
+                                <input 
+                                    type="text" 
+                                    name="tracking_number" 
+                                    placeholder="Tracking #" 
+                                    value="{{ c.tracking_number or '' }}"
+                                    class="text-[11px] py-1 px-2 border border-slate-300 rounded-lg w-24 font-mono"
+                                >
+                                {% endif %}
+                                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold py-1 px-2.5 rounded-lg transition">
+                                    Save
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">No customer reward claims found matching this filter.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
