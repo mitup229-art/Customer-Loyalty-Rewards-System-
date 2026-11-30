@@ -1,3 +1,4 @@
+from pathlib import Path
 from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -9,7 +10,8 @@ from app.services.redemption_service import redeem_code_atomically
 from app.services.catalog_service import list_active_rewards, claim_reward
 
 router = APIRouter(prefix="/customer", tags=["Customer Portal"])
-templates = Jinja2Templates(directory="app/templates")
+_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
